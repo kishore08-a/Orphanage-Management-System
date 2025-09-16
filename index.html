@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orphanage Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Orphanage Management System</h1>
+
+<select id="selector">
+    <option value="orphanage">Orphanage</option>
+    <option value="staff">Staff</option>
+    <option value="donation">Donation</option>
+</select>
+
+<div id="container">
+    <div id="orphanage">
+        <form id="orphanForm">
+            <h2>Add Orphan</h2>
+            <label for="orphan_name">Name:</label>
+            <input type="text" id="orphan_name" name="name" required>
+            <label for="orphan_age">Age:</label>
+            <input type="number" id="orphan_age" name="age" required>
+            <label for="orphan_guardian">Admission DATE:</label>
+            <input type="text" id="orphan_guardian" name="guardian" required>
+            <button type="submit">Add Orphan</button>
+        </form>
+         <div id="orphanList"></div>
+    </div>
+
+    <div id="staff">
+        <form id="staffForm">
+            <h2>Add Staff</h2>
+            <label for="staff_name">Name:</label>
+            <input type="text" id="staff_name" name="name" required>
+            <label for="staff_role">salary:</label>
+            <input type="text" id="staff_role" name="role" required>
+            <label for="staff_role">Admission Date:</label>
+            <input type="text" id="" name="role" required>
+            <button type="submit">Add Staff</button>
+        </form>
+     
+        <div id="staffList"></div>
+
+    </div>
+
+    <div id="donation">
+        <form id="donationForm">
+            <h2>Add Donation</h2>
+            <label for="donor_name">Donor:</label>
+            <input type="text" id="donor_name" name="donor" required>
+            <label for="name">Name:</label>
+            <input type="text" id="name" name="name" required>
+            <label for="donation_amount">Amount:</label>
+            <input type="number" id="donation_amount" name="amount" required>
+            <button type="submit">Add Donation</button>
+        </form>
+
+        <div id="donationList"></div>
+    </div>
+</div>
+
+   
+
+    <script>
+        // Generic function for handling form submissions
+        async function handleFormSubmit(e, url) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            alert(result.message || result.error);
+            fetchAllData(); 
+        }
+
+        // Add Orphan
+        document.getElementById('orphanForm').addEventListener('submit', (e) => handleFormSubmit(e, 'http://127.0.0.1:5000/add_orphan'));
+
+        // Add Staff
+        document.getElementById('staffForm').addEventListener('submit', (e) => handleFormSubmit(e, 'http://127.0.0.1:5000/add_staff'));
+
+        // Add Donation
+        document.getElementById('donationForm').addEventListener('submit', (e) => handleFormSubmit(e, 'http://127.0.0.1:5000/add_donation'));
+
+        // Fetch Data Function
+        async function fetchAllData() {
+            async function fetchData(url, containerId, title, deleteUrl) {
+                const response = await fetch(url);
+                const data = await response.json();
+                const container = document.getElementById(containerId);
+                container.innerHTML = `<h2>${title}</h2>` + 
+                    data.map(entry => {
+                        const id = entry[0]; // Assuming the first value is the ID  
+                        const details = Object.values(entry).slice(1).join(' - ');
+                        return `<p style="overflow: hidden;
+                                            margin-left: 200px">${details}<button onclick="deleteRecord('${deleteUrl}', ${id})">Delete</button></p>`;
+                    }).join('');
+            }
+
+            fetchData('http://127.0.0.1:5000/view_orphans', 'orphanList', 'Orphan List', 'http://127.0.0.1:5000/delete_orphan');
+            fetchData('http://127.0.0.1:5000/view_staff', 'staffList', 'Staff List', 'http://127.0.0.1:5000/delete_staff');
+            fetchData('http://127.0.0.1:5000/view_donations', 'donationList', 'Donation List', 'http://127.0.0.1:5000/delete_donation');
+        }
+
+        // Delete Record Function
+        async function deleteRecord(url, id) {
+            if (confirm('Are you sure you want to delete this record?')) {
+                const response = await fetch(`${url}/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                alert(result.message || result.error);
+                fetchAllData();
+            }
+        }
+
+        // Load data on page load
+        fetchAllData();
+
+        // Show the respective section based on the selected option
+        const selector = document.getElementById('selector');
+        const sections = document.querySelectorAll('#container > div');
+
+        selector.addEventListener('change', () => {
+            sections.forEach(section => section.style.display = 'none');
+            const selectedSection = document.getElementById(selector.value);
+            if (selectedSection) {
+                selectedSection.style.display = 'block';
+            }
+        });
+
+        // Trigger change event on page load to show the default section
+        window.addEventListener('load', () => {
+            selector.dispatchEvent(new Event('change'));
+        });
+    </script>
+</body>
+</html>
